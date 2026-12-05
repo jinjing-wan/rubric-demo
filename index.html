@@ -191,6 +191,17 @@ footer a{color:var(--ink2)}
   .anchor .cell.bad{display:none}
   .nav nav{display:none}
 }
+@media(max-width:720px){
+  .hero h1 br{display:none}
+  .hero{padding:52px 0 42px}
+  .wrap{padding:0 20px}
+  section{padding:48px 0}
+  .metric{padding:16px 18px}
+  .metric b{font-size:22px}
+  table{font-size:13px;min-width:620px}
+  th,td{padding:9px 12px}
+  td:nth-child(2){white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -223,7 +234,7 @@ footer a{color:var(--ink2)}
     </p>
 
     <div class="metrics">
-      <div class="metric"><b>5 + 4</b><span>道规则闸，个语义维度</span></div>
+      <div class="metric"><b>5 + 4</b><span>道规则闸 + 个语义维度</span></div>
       <div class="metric"><b>2</b><span>个一票否决维度（事实 / 安全）</span></div>
       <div class="metric"><b>414</b><span>行 Python，纯标准库</span></div>
       <div class="metric"><b>8</b><span>条用例，全部失败可归因</span></div>
