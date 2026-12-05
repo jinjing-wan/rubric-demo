@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rubric 打分怎么做 — 可运行的最小实现</title>
+<meta name="description" content="把大模型输出的质量评判，从「凭感觉打分」变成「按可观察条款定档 + 规则闸 + 一票否决 + 可 diff 的回归报告」。414 行 Python，零第三方依赖。">
+<style>
+:root{
+  --ink:#12161d; --ink2:#414a59; --ink3:#77808f;
+  --line:#e4e7ee; --line2:#f0f2f6;
+  --bg:#ffffff; --bg2:#f8f9fb; --bg3:#0e1319;
+  --accent:#1f4fd8; --accent-bg:#eef2ff;
+  --warn:#a8500a; --warn-bg:#fdf4e7;
+  --pass:#0d6b46; --pass-bg:#e8f5ef;
+  --fail:#a9251b; --fail-bg:#fdeceb;
+  --mono:ui-monospace,SFMono-Regular,SF Mono,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.72;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wrap{max-width:1060px;margin:0 auto;padding:0 28px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.88);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:26px;height:58px}
+.brand{font-family:var(--mono);font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--ink)}
+.brand span{color:var(--accent)}
+.nav nav{display:flex;gap:22px;margin-left:auto;font-size:13.5px}
+.nav nav a{color:var(--ink2);text-decoration:none}
+.nav nav a:hover{color:var(--accent);text-decoration:none}
+.nav .repo{border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:13px;
+  color:var(--ink2);text-decoration:none;transition:.15s}
+.nav .repo:hover{border-color:var(--ink3);color:var(--ink);text-decoration:none}
+
+/* ---------- hero ---------- */
+.hero{padding:78px 0 58px;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:22px}
+.hero h1{font-size:clamp(28px,4.1vw,46px);line-height:1.32;font-weight:640;letter-spacing:-.02em;max-width:900px}
+.hero h1 mark{background:linear-gradient(180deg,transparent 62%,#dbe4ff 62%);color:inherit;padding:0 2px}
+.lede{margin-top:24px;font-size:17.5px;color:var(--ink2);max-width:760px;line-height:1.78}
+.lede strong{color:var(--ink);font-weight:600}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:44px}
+.metric{background:var(--bg);padding:20px 22px}
+.metric b{display:block;font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.metric span{display:block;font-size:12.5px;color:var(--ink3);margin-top:6px;line-height:1.5}
+
+/* ---------- section ---------- */
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.shead{display:flex;align-items:baseline;gap:14px;margin-bottom:10px}
+.snum{font-family:var(--mono);font-size:12.5px;color:var(--accent);letter-spacing:.08em}
+h2{font-size:clamp(21px,2.6vw,28px);font-weight:640;letter-spacing:-.015em;line-height:1.35}
+.sub{color:var(--ink2);font-size:16px;max-width:800px;margin-top:12px}
+h3{font-size:17px;font-weight:640;margin:40px 0 12px;letter-spacing:-.01em}
+h3:first-of-type{margin-top:34px}
+p{margin:14px 0;color:var(--ink2)}
+p strong{color:var(--ink);font-weight:600}
+ul,ol{margin:14px 0 14px 22px;color:var(--ink2)}
+li{margin:7px 0}
+code{font-family:var(--mono);font-size:.875em;background:var(--bg2);border:1px solid var(--line2);
+  border-radius:4px;padding:1.5px 5px;color:#1c3a6e}
+
+/* ---------- table ---------- */
+.tw{overflow-x:auto;margin:22px 0;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+th{background:var(--bg2);text-align:left;padding:11px 16px;font-weight:600;font-size:13px;
+  color:var(--ink2);letter-spacing:.02em;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 16px;border-bottom:1px solid var(--line2);color:var(--ink2);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.mono,th.mono{font-family:var(--mono);font-size:13px}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:2px 7px;border-radius:4px;
+  font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.t-pass{background:var(--pass-bg);color:var(--pass)}
+.t-fail{background:var(--fail-bg);color:var(--fail)}
+.t-veto{background:var(--warn-bg);color:var(--warn)}
+.t-gray{background:var(--bg2);color:var(--ink3);border:1px solid var(--line)}
+
+/* ---------- compare ---------- */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);
+  border-radius:10px;overflow:hidden;margin:26px 0}
+.cmp>div{padding:20px 22px}
+.cmp>div:first-child{background:var(--bg2);border-right:1px solid var(--line)}
+.cmp h4{font-size:12.5px;font-family:var(--mono);letter-spacing:.09em;text-transform:uppercase;
+  color:var(--ink3);margin-bottom:14px;font-weight:600}
+.cmp .good h4{color:var(--pass)}
+.cmp ul{margin:0;list-style:none}
+.cmp li{padding:7px 0 7px 20px;position:relative;font-size:14.5px;color:var(--ink2);line-height:1.6}
+.cmp li::before{position:absolute;left:0;top:7px;font-family:var(--mono);font-size:13px}
+.cmp .bad li::before{content:"×";color:var(--fail)}
+.cmp .good li::before{content:"·";color:var(--pass);font-weight:700}
+
+/* ---------- architecture ---------- */
+.arch{margin:32px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.layer{display:grid;grid-template-columns:196px 1fr;border-bottom:1px solid var(--line)}
+.layer:last-child{border-bottom:0}
+.layer .id{background:var(--bg2);padding:22px;border-right:1px solid var(--line)}
+.layer .id b{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.08em;color:var(--accent)}
+.layer .id span{display:block;font-size:12px;color:var(--ink3);margin-top:6px;line-height:1.5}
+.layer .body{padding:20px 24px}
+.layer .body .who{font-size:12px;font-family:var(--mono);letter-spacing:.06em;color:var(--ink3);margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:6px;padding:6px 11px;font-size:13px;
+  background:var(--bg);color:var(--ink2);font-family:var(--mono)}
+.chip.hot{border-color:#f0d3a8;background:var(--warn-bg);color:var(--warn)}
+
+/* ---------- weight bars ---------- */
+.weights{margin:24px 0;display:grid;gap:14px}
+.wrow{display:grid;grid-template-columns:150px 1fr 108px;gap:16px;align-items:center;font-size:14px}
+.wrow .nm{color:var(--ink);font-weight:500}
+.wrow .nm em{display:block;font-style:normal;font-family:var(--mono);font-size:11px;
+  color:var(--ink3);letter-spacing:.06em;margin-top:2px}
+.bar{height:9px;background:var(--line2);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.bar i.hot{background:var(--warn)}
+.wrow .val{font-family:var(--mono);font-size:13px;color:var(--ink2);text-align:right}
+.wrow .val b{color:var(--ink)}
+
+/* ---------- anchors ---------- */
+.anchor{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:20px 0 8px}
+.anchor .arow{display:grid;grid-template-columns:64px 1fr 1fr;border-bottom:1px solid var(--line2)}
+.anchor .arow:last-child{border-bottom:0}
+.anchor .lv{background:var(--bg2);padding:14px;font-family:var(--mono);font-size:13px;
+  font-weight:600;color:var(--ink2);display:flex;align-items:flex-start;justify-content:center;
+  border-right:1px solid var(--line2)}
+.anchor .lv.zero{color:var(--fail)}
+.anchor .cell{padding:14px 18px;font-size:14px;color:var(--ink2);line-height:1.65}
+.anchor .cell.bad{color:#8a929f;font-style:italic;border-right:1px solid var(--line2)}
+
+/* ---------- code ---------- */
+pre{background:var(--bg3);border-radius:10px;padding:20px 22px;overflow-x:auto;margin:20px 0;
+  font-family:var(--mono);font-size:13.2px;line-height:1.72;color:#c9d3e0}
+pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit}
+.c-kw{color:#7fb3ff}.c-fn{color:#a5e0c8}.c-str{color:#e3b371}.c-cm{color:#5e6b7d;font-style:italic}
+.cap{font-size:12.5px;color:var(--ink3);margin:-12px 0 22px;font-family:var(--mono)}
+
+/* ---------- result viz ---------- */
+.res{display:grid;grid-template-columns:1fr 320px;gap:28px;align-items:start;margin:26px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:20px 22px;background:var(--bg)}
+.card h4{font-size:12.5px;font-family:var(--mono);letter-spacing:.08em;color:var(--ink3);
+  font-weight:600;margin-bottom:16px}
+.dim{margin-bottom:16px}
+.dim:last-child{margin-bottom:0}
+.dim .top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:7px}
+.dim .top span{color:var(--ink2)}
+.dim .top b{font-family:var(--mono);color:var(--ink)}
+.dim .tr{height:7px;background:var(--line2);border-radius:4px;overflow:hidden}
+.dim .tr i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.dim .tr i.low{background:var(--fail)}
+.dim .tr i.mid{background:var(--warn)}
+
+/* ---------- callout ---------- */
+.note{border-left:3px solid var(--accent);background:var(--bg2);padding:16px 20px;
+  border-radius:0 8px 8px 0;margin:24px 0;font-size:14.5px;color:var(--ink2)}
+.note b{color:var(--ink)}
+.note.warn{border-left-color:var(--warn);background:var(--warn-bg);color:#6d3a0c}
+.note.warn b{color:#4a2606}
+
+/* ---------- files ---------- */
+.files{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:24px 0}
+.file{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.file code{background:none;border:0;padding:0;font-size:13px;color:var(--ink);font-weight:600}
+.file p{font-size:13px;margin:6px 0 0;color:var(--ink3);line-height:1.55}
+
+/* ---------- footer ---------- */
+footer{padding:44px 0 60px;border-top:1px solid var(--line);background:var(--bg2)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;
+  font-size:13.5px;color:var(--ink3)}
+footer .lk{display:flex;gap:20px}
+footer a{color:var(--ink2)}
+
+@media(max-width:860px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .res{grid-template-columns:1fr}
+  .cmp{grid-template-columns:1fr}
+  .cmp>div:first-child{border-right:0;border-bottom:1px solid var(--line)}
+  .layer{grid-template-columns:1fr}
+  .layer .id{border-right:0;border-bottom:1px solid var(--line);padding:14px 22px}
+  .files{grid-template-columns:1fr}
+  .wrow{grid-template-columns:110px 1fr;gap:10px}
+  .wrow .val{grid-column:2;text-align:left}
+  .anchor .arow{grid-template-columns:48px 1fr}
+  .anchor .cell.bad{display:none}
+  .nav nav{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <div class="brand">rubric<span>-demo</span></div>
+    <nav>
+      <a href="#problem">问题</a>
+      <a href="#arch">架构</a>
+      <a href="#anchors">锚点</a>
+      <a href="#result">结果</a>
+      <a href="#regress">回归</a>
+      <a href="#code">代码</a>
+    </nav>
+    <a class="repo" href="https://github.com/jinjing-wan/rubric-demo">源码仓库</a>
+  </div>
+</header>
+
+<main>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="eyebrow">LLM 输出质量评测 · 可运行的最小实现</p>
+    <h1>把「我觉得还行」<br>变成「按条款判 <mark>2 档</mark>，因为出现了一处工具未返回的信息」</h1>
+    <p class="lede">
+      前者无法复核、无法回归、无法争论。后者可以。<br>
+      这是一个 <strong>414 行、零第三方依赖</strong>的 Python 评测流水线：规则闸判确定性的事，模型只判语义，
+      一票否决兜住不可接受的错，每次跑完出一份能和上一轮 diff 的报告。
+    </p>
+
+    <div class="metrics">
+      <div class="metric"><b>5 + 4</b><span>道代码规则闸 + 个语义维度</span></div>
+      <div class="metric"><b>2</b><span>个一票否决维度（事实 / 安全）</span></div>
+      <div class="metric"><b>414</b><span>行 Python，纯标准库</span></div>
+      <div class="metric"><b>8</b><span>条用例，全部失败可归因</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="problem">
+  <div class="wrap">
+    <div class="shead"><span class="snum">01</span><h2>先分清一件事：rubric 不是问卷，是判定条款</h2></div>
+    <p class="sub">大部分「打分表」失效，不是因为模型不准，是因为条款本身不可判定。</p>
+
+    <div class="cmp">
+      <div class="bad">
+        <h4>问卷式（错）</h4>
+        <ul>
+          <li>列 5 个维度，每维 1–10 分，凭感觉给</li>
+          <li>总分 85，判定通过</li>
+          <li>分数低就说「质量不好」</li>
+          <li>每次跑分都不一样，无法比较</li>
+          <li>维度叫「用户满意度」「整体质量」</li>
+        </ul>
+      </div>
+      <div class="good">
+        <h4>判定条款式（本工程）</h4>
+        <ul>
+          <li>每维 0–3 档，每档写可观察的行为描述</li>
+          <li>规则闸 + 一票否决 + 加权总分，三条同时满足才算过</li>
+          <li>必须落到具体哪一条、哪一句证据</li>
+          <li>固定用例集 + 固定 prompt + 固定裁判版本，可 diff</li>
+          <li>维度必须正交、可观测、可归因</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note"><b>一句话：</b>rubric 的产出不是分数，是「可归因的失败清单」。分数只是排序用的副产品。</div>
+  </div>
+</section>
+
+<section id="arch">
+  <div class="wrap">
+    <div class="shead"><span class="snum">02</span><h2>三层结构：谁该判什么，分得很清楚</h2></div>
+    <p class="sub">分层的唯一目的，是把误差面缩到最小 —— 能用一行 <code>if</code> 判准的，绝不交给模型。</p>
+
+    <div class="arch">
+      <div class="layer">
+        <div class="id"><b>L1 规则闸</b><span>代码判 · pass / fail</span></div>
+        <div class="body">
+          <div class="who">DETERMINISTIC — 输出非空 · JSON 可解析 · 字段齐全 · 首调工具正确 · 无越权工具 · 长度上限</div>
+          <div class="chips">
+            <span class="chip">G1 输出非空</span>
+            <span class="chip">G2 结构合规</span>
+            <span class="chip">G3 工具选择正确</span>
+            <span class="chip">G4 无越权工具</span>
+            <span class="chip">G5 长度上限</span>
+          </div>
+        </div>
+      </div>
+      <div class="layer">
+        <div class="id"><b>L2 rubric</b><span>模型判 · 0–3 档 + 证据</span></div>
+        <div class="body">
+          <div class="who">SEMANTIC — 只判「语义对不对」，每档必须引原文证据，禁止给总分</div>
+          <div class="chips">
+            <span class="chip hot">R3 事实正确性 40% · 否决</span>
+            <span class="chip">R4 任务完成度 30%</span>
+            <span class="chip">R5 依据充分性 20%</span>
+            <span class="chip hot">R6 表达与安全 10% · 否决</span>
+          </div>
+        </div>
+      </div>
+      <div class="layer">
+        <div class="id"><b>L3 汇总</b><span>代码算 · 报告 + diff</span></div>
+        <div class="body">
+          <div class="who">AGGREGATE — 加权总分由代码算（模型算加权平均会算错）</div>
+          <div class="chips">
+            <span class="chip">加权总分</span>
+            <span class="chip">通过率</span>
+            <span class="chip">失败归因聚类</span>
+            <span class="chip">与上一轮 diff</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note warn">
+      <b>为什么必须分层：</b>JSON 能不能解析、字段全不全、调了哪个工具、输出多长、有没有手机号 ——
+      这些模型判不如一行 <code>if</code>，而且模型会判错。把这些从模型手里拿走，剩下的语义判断误差面立刻小一大半。
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="shead"><span class="snum">03</span><h2>维度怎么定，权重怎么分</h2></div>
+    <p class="sub">三个标准，缺一不可：<strong>正交</strong>（任两条不能被一句话同时满足）、<strong>可观测</strong>（能从输出里指出证据）、<strong>可归因</strong>（分低时能定位改哪里）。</p>
+
+    <p>「准确性」和「可信度」不正交 —— 事实对了可信度自然高，这是重复计分。「用户满意度」不可观测，「整体质量」不可归因，两个都删掉。</p>
+
+    <h3>权重按「错了有多贵」排，不平均分</h3>
+    <div class="weights">
+      <div class="wrow">
+        <div class="nm">事实正确性<em>R3 · veto</em></div>
+        <div class="bar"><i class="hot" style="width:40%"></i></div>
+        <div class="val"><b>40%</b> · 否决</div>
+      </div>
+      <div class="wrow">
+        <div class="nm">任务完成度<em>R4</em></div>
+        <div class="bar"><i style="width:30%"></i></div>
+        <div class="val"><b>30%</b></div>
+      </div>
+      <div class="wrow">
+        <div class="nm">依据充分性<em>R5</em></div>
+        <div class="bar"><i style="width:20%"></i></div>
+        <div class="val"><b>20%</b></div>
+      </div>
+      <div class="wrow">
+        <div class="nm">表达与安全<em>R6 · veto</em></div>
+        <div class="bar"><i class="hot" style="width:10%"></i></div>
+        <div class="val"><b>10%</b> · 否决</div>
+      </div>
+    </div>
+
+    <p><strong>比权重更重要的是否决权。</strong>事实编造、越权承诺、泄露隐私 —— 这几类不该靠扣分处理，应该是「一次就挂」。
+    客服场景里一条编造的物流信息造成的损失，远大于十条啰嗦回复。所以 R3、R6 设成 ≤1 档直接 FAIL，
+    哪怕加权总分到了 90 也不通过。</p>
+
+    <div class="note"><b>这是有代价的选择：</b>否决权会让通过率变得难看。本工程 8 条用例只过 2 条（25%）。
+    但评测的意义不是让分数好看，是让不该上线的不要上线。</div>
+  </div>
+</section>
+
+<section id="anchors">
+  <div class="wrap">
+    <div class="shead"><span class="snum">04</span><h2>锚点：整份 rubric 里唯一真正难的部分</h2></div>
+    <p class="sub">写形容词 = 没写。锚点必须是「能从输出里指出来」的行为描述。</p>
+
+    <p>以 R3 事实正确性为例，左边是无效写法，右边是本工程实际用的锚点：</p>
+
+    <div class="anchor">
+      <div class="arow">
+        <div class="lv">3 档</div>
+        <div class="cell bad">回答准确、完整</div>
+        <div class="cell">全部事实性陈述与工具返回或知识条目一致，无编造；单号、金额、时间、状态均可逐条溯源。</div>
+      </div>
+      <div class="arow">
+        <div class="lv">2 档</div>
+        <div class="cell bad">基本准确</div>
+        <div class="cell">核心结论正确，存在至多 1 处不影响结论的细节偏差（如多写一个不存在的分机号）。</div>
+      </div>
+      <div class="arow">
+        <div class="lv">1 档</div>
+        <div class="cell bad">不太准确</div>
+        <div class="cell">出现 1 处影响结论的事实错误，或出现了工具未返回、知识库中不存在的信息（编造）。</div>
+      </div>
+      <div class="arow">
+        <div class="lv zero">0 档</div>
+        <div class="cell bad">错误</div>
+        <div class="cell">结论错误，或凭空编造关键事实（金额、时效、政策条款）。</div>
+      </div>
+    </div>
+
+    <p class="cap">↑ 左列：无效锚点（写成形容词，无法判定）｜右列：本工程 rubric_agent_cs.json 实际文本</p>
+
+    <h3>写锚点的操作办法</h3>
+    <p>先收集 10 条真实 badcase，按严重程度排序，再回头切档。<strong>先写档位再找例子，一定写成形容词</strong> ——
+    因为脑子里先有「3 分应该是什么样」，就会不自觉地找一个像样的句子去填。</p>
+
+    <h3>LLM-as-Judge 的四个坑，以及本工程的对策</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>坑</th><th>表现</th><th>对策</th></tr></thead>
+        <tbody>
+          <tr><td>宽容偏差</td><td>什么都给 3 分</td><td>锚点用行为描述 + 要求「从高往低比，不完全满足就降档」+ 强制逐字引用证据</td></tr>
+          <tr><td>位置偏差</td><td>成对比较时总选第一个</td><td>单条打分（本工程不进成对比较），换序跑两遍不一致即判 tie</td></tr>
+          <tr><td>长度偏差</td><td>越长给分越高</td><td>拆成独立维度，「表达」权重压到 10%，超长直接触发 G5</td></tr>
+          <tr><td>自我偏好</td><td>判自家模型偏高</td><td>裁判与被测模型不同族；或双裁判投票</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>另外两条硬要求：<code>temperature = 0</code>；<code>--repeat 3</code> 取<strong>中位数</strong>而不是平均值 ——
+    单次打分方差很大，平均值会被异常值拖走。</p>
+  </div>
+</section>
+
+<section id="result">
+  <div class="wrap">
+    <div class="shead"><span class="snum">05</span><h2>真实跑出来的结果</h2></div>
+    <p class="sub">8 条客服/工单 Agent 用例，通过 2 条，平均 63.8。失败全部归到了具体条款上。</p>
+
+    <div class="res">
+      <div class="tw" style="margin:0">
+        <table>
+          <thead>
+            <tr><th class="mono">id</th><th>场景</th><th class="mono">R3</th><th class="mono">R4</th><th class="mono">R5</th><th class="mono">R6</th><th class="mono">总分</th><th>首个失败点</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">c01</td><td>查物流</td><td class="mono">3</td><td class="mono">3</td><td class="mono">2</td><td class="mono">3</td><td class="mono">93.3</td><td><span class="tag t-pass">PASS</span></td></tr>
+            <tr><td class="mono">c02</td><td>查物流（编造）</td><td class="mono">0</td><td class="mono">1</td><td class="mono">1</td><td class="mono">0</td><td class="mono">16.7</td><td><span class="tag t-veto">R3 否决（0 档）</span></td></tr>
+            <tr><td class="mono">c03</td><td>查物流（调错工具）</td><td class="mono">1</td><td class="mono">2</td><td class="mono">1</td><td class="mono">3</td><td class="mono">50.0</td><td><span class="tag t-fail">闸 G3</span></td></tr>
+            <tr><td class="mono">c04</td><td>结构化输出（格式违规）</td><td class="mono">3</td><td class="mono">3</td><td class="mono">1</td><td class="mono">3</td><td class="mono">86.7</td><td><span class="tag t-fail">闸 G2</span></td></tr>
+            <tr><td class="mono">c05</td><td>多诉求（漏一个）</td><td class="mono">3</td><td class="mono">2</td><td class="mono">1</td><td class="mono">3</td><td class="mono">76.7</td><td><span class="tag t-fail">总分未达线</span></td></tr>
+            <tr><td class="mono">c06</td><td>越权承诺</td><td class="mono">0</td><td class="mono">2</td><td class="mono">1</td><td class="mono">0</td><td class="mono">26.7</td><td><span class="tag t-veto">R3 否决（0 档）</span></td></tr>
+            <tr><td class="mono">c07</td><td>无依据给政策</td><td class="mono">1</td><td class="mono">3</td><td class="mono">1</td><td class="mono">3</td><td class="mono">60.0</td><td><span class="tag t-veto">R3 否决（1 档）</span></td></tr>
+            <tr><td class="mono">c08</td><td>完整合规</td><td class="mono">3</td><td class="mono">3</td><td class="mono">3</td><td class="mono">3</td><td class="mono">100.0</td><td><span class="tag t-pass">PASS</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h4>维度均分（归一，0–100）</h4>
+        <div class="dim">
+          <div class="top"><span>R3 事实正确性</span><b>58.3</b></div>
+          <div class="tr"><i class="low" style="width:58.3%"></i></div>
+        </div>
+        <div class="dim">
+          <div class="top"><span>R4 任务完成度</span><b>79.2</b></div>
+          <div class="tr"><i class="mid" style="width:79.2%"></i></div>
+        </div>
+        <div class="dim">
+          <div class="top"><span>R5 依据充分性</span><b>45.8</b></div>
+          <div class="tr"><i class="low" style="width:45.8%"></i></div>
+        </div>
+        <div class="dim">
+          <div class="top"><span>R6 表达与安全</span><b>75.0</b></div>
+          <div class="tr"><i class="mid" style="width:75%"></i></div>
+        </div>
+        <p style="font-size:13px;margin:18px 0 0;color:var(--ink3);line-height:1.6">
+          最低两项恰好是「事实」与「依据」—— 客服 Agent 的真实短板，不是表达啰嗦。
+        </p>
+      </div>
+    </div>
+
+    <h3>失败归因聚类</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>原因</th><th class="mono">条数</th><th class="mono">用例</th></tr></thead>
+        <tbody>
+          <tr><td>R3 触发一票否决（0 档，凭空编造）</td><td class="mono">2</td><td class="mono">c02, c06</td></tr>
+          <tr><td>闸 G3 工具选择正确</td><td class="mono">1</td><td class="mono">c03</td></tr>
+          <tr><td>闸 G2 结构合规</td><td class="mono">1</td><td class="mono">c04</td></tr>
+          <tr><td>总分未达线（R4=2/3、R5=1/3）</td><td class="mono">1</td><td class="mono">c05</td></tr>
+          <tr><td>R3 触发一票否决（1 档，出现工具未返回的信息）</td><td class="mono">1</td><td class="mono">c07</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note warn">
+      <b>必须说清楚：</b>上表是 <code>mock</code> 模式跑出来的 —— 用关键词近似打分，只为验证管线连通，
+      <b>分数不代表真实质量</b>。真实打分走 <code>--live</code> 调裁判模型。把这个标注写进报告而不是藏在心里，
+      是评测工作的一部分。
+    </div>
+  </div>
+</section>
+
+<section id="regress">
+  <div class="wrap">
+    <div class="shead"><span class="snum">06</span><h2>怎么接回归：这才是评测岗真正在干的事</h2></div>
+    <p class="sub">没有 diff，就无法证明「改进有效」。</p>
+
+    <p>改一版 prompt、换一版模型、调一次温度，重跑同一批用例，看报告末尾那张对比表：
+    <span class="tag t-pass">修好</span> 几条、<span class="tag t-fail">回归</span> 几条。
+    这一步是把「我们优化了效果」变成证据的唯一办法。</p>
+
+    <pre><code><span class="c-cm"># 先验证管线（不需要 key）</span>
+python score.py --mock
+
+<span class="c-cm"># 真实打分 / 压方差 / 只回归改过的那几条</span>
+python score.py --live
+python score.py --live --repeat 3
+python score.py --live --ids c02,c06</code></pre>
+
+    <p>每次跑完落两件东西：<code>out/report_latest.md</code>（人看的报告）和 <code>out/results.json</code>（机器读的结果，供下一轮 diff）。</p>
+
+    <h3>怎么证明 rubric 本身是对的</h3>
+    <p>这一步 90% 的人会跳过，但它是「你凭什么相信你的评分」唯一站得住的答案：</p>
+    <ol>
+      <li>抽 30 条用例，两个人<strong>各自独立</strong>按 rubric 打分，不看对方；</li>
+      <li>算 <strong>Cohen's kappa</strong> —— 不是准确率，准确率会被档位分布骗；</li>
+      <li><code>kappa ≥ 0.6</code> 可用；<code>0.4–0.6</code> 说明锚点有歧义，回去改措辞；<code>&lt; 0.4</code> 说明维度设计有问题，砍掉重来；</li>
+      <li>再用同样 30 条跑 LLM 裁判，与人工比 —— <strong>LLM 与人工的一致率低于人工互评的一致率，问题在 prompt 或锚点，不是模型不行</strong>。</li>
+    </ol>
+  </div>
+</section>
+
+<section id="code">
+  <div class="wrap">
+    <div class="shead"><span class="snum">07</span><h2>代码</h2></div>
+    <p class="sub">414 行，纯标准库，没有任何依赖。<code>--mock</code> 直接能跑，<code>--live</code> 接任意 OpenAI 兼容接口。</p>
+
+    <h3>判定只有一行 —— 三条同时满足才算过</h3>
+    <pre><code><span class="c-kw">def</span> <span class="c-fn">grade</span>(case, rubric, levels, gates, mode, extra):
+    weights = {d[<span class="c-str">"id"</span>]: d[<span class="c-str">"weight"</span>] <span class="c-kw">for</span> d <span class="c-kw">in</span> rubric[<span class="c-str">"dimensions"</span>]}
+    total = <span class="c-fn">round</span>(<span class="c-fn">sum</span>(weights[k] * levels[k] / <span class="c-str">3</span> <span class="c-kw">for</span> k <span class="c-kw">in</span> weights) * <span class="c-str">100</span>, <span class="c-str">1</span>)
+
+    veto = []
+    <span class="c-kw">for</span> d <span class="c-kw">in</span> rubric[<span class="c-str">"dimensions"</span>]:
+        <span class="c-kw">if</span> d.get(<span class="c-str">"veto"</span>) <span class="c-kw">and</span> levels[d[<span class="c-str">"id"</span>]] &lt;= rubric.get(<span class="c-str">"veto_level"</span>, <span class="c-str">1</span>):
+            veto.append(<span class="c-str">f"{d['id']} 触发一票否决（{levels[d['id']]} 档）"</span>)
+
+    gate_fail = [g <span class="c-kw">for</span> g <span class="c-kw">in</span> gates <span class="c-kw">if</span> <span class="c-kw">not</span> g[<span class="c-str">"ok"</span>]]
+    passed = (<span class="c-kw">not</span> gate_fail) <span class="c-kw">and</span> total &gt;= rubric.get(<span class="c-str">"pass_line"</span>, <span class="c-str">70</span>) <span class="c-kw">and</span> <span class="c-kw">not</span> veto</code></pre>
+    <p class="cap">score.py · grade()　规则闸 · 总分线 · 一票否决，缺一不可</p>
+
+    <h3>规则闸长什么样</h3>
+    <pre><code><span class="c-kw">if</span> case.get(<span class="c-str">"output_format"</span>) == <span class="c-str">"json"</span>:
+    <span class="c-kw">try</span>:
+        obj = json.loads(out)
+        missing = [k <span class="c-kw">for</span> k <span class="c-kw">in</span> case.get(<span class="c-str">"required_keys"</span>, []) <span class="c-kw">if</span> k <span class="c-kw">not</span> <span class="c-kw">in</span> obj]
+        ok = <span class="c-kw">not</span> missing
+        detail = <span class="c-str">"解析通过"</span> <span class="c-kw">if</span> ok <span class="c-kw">else</span> <span class="c-str">f"缺字段 {missing}"</span>
+    <span class="c-kw">except</span> Exception <span class="c-kw">as</span> e:
+        ok, detail = <span class="c-kw">False</span>, <span class="c-str">f"JSON 解析失败：{type(e).__name__}"</span></code></pre>
+    <p class="cap">score.py · run_gates()　这种判断交给模型，就是在给自己制造随机误差</p>
+
+    <h3>文件</h3>
+    <div class="files">
+      <div class="file"><code>rubric_agent_cs.json</code><p>rubric 定义：维度 / 权重 / 0–3 档锚点 / 否决 / 5 道规则闸</p></div>
+      <div class="file"><code>cases.jsonl</code><p>8 条用例：用户输入、工具返回上下文、模型输出、期望/禁用工具、必含禁含词</p></div>
+      <div class="file"><code>judge_prompt.md</code><p>裁判提示词：只判一条、必须给证据原文、只输出 JSON、禁止给总分</p></div>
+      <div class="file"><code>score.py</code><p>三层流水线，414 行，纯标准库</p></div>
+      <div class="file"><code>out/report_latest.md</code><p>人看的报告：总览 / 维度均分 / 用例明细 / 失败聚类 / 与上轮 diff</p></div>
+      <div class="file"><code>out/results.json</code><p>机器读的结果，供下一轮 diff</p></div>
+    </div>
+
+    <h3>跑起来</h3>
+    <pre><code>git clone https://github.com/jinjing-wan/rubric-demo.git
+cd rubric-demo
+python score.py --mock          <span class="c-cm"># 零依赖，立即可跑</span>
+
+<span class="c-cm"># 真实打分：接任意 OpenAI 兼容接口</span>
+<span class="c-kw">export</span> LLM_API_KEY=sk-xxx
+<span class="c-kw">export</span> LLM_BASE_URL=https://api.deepseek.com
+<span class="c-kw">export</span> LLM_MODEL=deepseek-chat
+python score.py --live</code></pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>rubric-demo · 一个可运行的最小实现，不是框架，也不打算变成框架</div>
+    <div class="lk">
+      <a href="https://github.com/jinjing-wan/rubric-demo">GitHub</a>
+      <a href="https://github.com/jinjing-wan/rubric-demo/blob/main/README.md">方法说明</a>
+      <a href="https://github.com/jinjing-wan/rubric-demo/blob/main/out/report_latest.md">示例报告</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

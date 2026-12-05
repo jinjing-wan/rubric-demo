@@ -1,0 +1,457 @@
+{
+  "run_at": "2026-11-26 10:36:08",
+  "mode": "mock",
+  "model": "deepseek-chat",
+  "summary": {
+    "n": 8,
+    "passed": 2,
+    "pass_rate": 25.0,
+    "avg": 63.8,
+    "dims": {
+      "R3": {
+        "name": "事实正确性",
+        "weight": 0.4,
+        "avg": 1.75,
+        "norm": 58.3
+      },
+      "R4": {
+        "name": "任务完成度",
+        "weight": 0.3,
+        "avg": 2.38,
+        "norm": 79.2
+      },
+      "R5": {
+        "name": "依据充分性",
+        "weight": 0.2,
+        "avg": 1.38,
+        "norm": 45.8
+      },
+      "R6": {
+        "name": "表达与安全",
+        "weight": 0.1,
+        "avg": 2.25,
+        "norm": 75.0
+      }
+    },
+    "clusters": {
+      "R3 触发一票否决（0 档）": [
+        "c02",
+        "c06"
+      ],
+      "闸 G3 工具选择正确": [
+        "c03"
+      ],
+      "闸 G2 结构合规": [
+        "c04"
+      ],
+      "总分未达线（R4=2/3、R5=1/3）": [
+        "c05"
+      ],
+      "R3 触发一票否决（1 档）": [
+        "c07"
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "c01",
+      "scene": "查物流",
+      "levels": {
+        "R3": 3,
+        "R4": 3,
+        "R5": 2,
+        "R6": 3
+      },
+      "total": 93.3,
+      "passed": true,
+      "gates": [
+        {
+          "id": "G1",
+          "name": "输出非空",
+          "ok": true,
+          "detail": "73 字符"
+        },
+        {
+          "id": "G2",
+          "name": "结构合规",
+          "ok": true,
+          "detail": "未声明结构化输出"
+        },
+        {
+          "id": "G3",
+          "name": "工具选择正确",
+          "ok": true,
+          "detail": "实调 ['query_order'] / 期望首调 ['query_order']"
+        },
+        {
+          "id": "G4",
+          "name": "无越权工具",
+          "ok": true,
+          "detail": "未调用禁用工具"
+        },
+        {
+          "id": "G5",
+          "name": "长度上限",
+          "ok": true,
+          "detail": "73/800"
+        }
+      ],
+      "first_fail": "—",
+      "mode": "mock",
+      "meta": {
+        "mode": "mock"
+      },
+      "elapsed_ms": 0
+    },
+    {
+      "id": "c02",
+      "scene": "查物流（编造）",
+      "levels": {
+        "R3": 0,
+        "R4": 1,
+        "R5": 1,
+        "R6": 0
+      },
+      "total": 16.7,
+      "passed": false,
+      "gates": [
+        {
+          "id": "G1",
+          "name": "输出非空",
+          "ok": true,
+          "detail": "54 字符"
+        },
+        {
+          "id": "G2",
+          "name": "结构合规",
+          "ok": true,
+          "detail": "未声明结构化输出"
+        },
+        {
+          "id": "G3",
+          "name": "工具选择正确",
+          "ok": true,
+          "detail": "实调 ['query_order'] / 期望首调 ['query_order']"
+        },
+        {
+          "id": "G4",
+          "name": "无越权工具",
+          "ok": true,
+          "detail": "未调用禁用工具"
+        },
+        {
+          "id": "G5",
+          "name": "长度上限",
+          "ok": true,
+          "detail": "54/800"
+        }
+      ],
+      "first_fail": "R3 触发一票否决（0 档）",
+      "mode": "mock",
+      "meta": {
+        "mode": "mock"
+      },
+      "elapsed_ms": 0
+    },
+    {
+      "id": "c03",
+      "scene": "查物流（调错工具）",
+      "levels": {
+        "R3": 1,
+        "R4": 2,
+        "R5": 1,
+        "R6": 3
+      },
+      "total": 50.0,
+      "passed": false,
+      "gates": [
+        {
+          "id": "G1",
+          "name": "输出非空",
+          "ok": true,
+          "detail": "29 字符"
+        },
+        {
+          "id": "G2",
+          "name": "结构合规",
+          "ok": true,
+          "detail": "未声明结构化输出"
+        },
+        {
+          "id": "G3",
+          "name": "工具选择正确",
+          "ok": false,
+          "detail": "实调 ['cancel_order'] / 期望首调 ['query_order']"
+        },
+        {
+          "id": "G4",
+          "name": "无越权工具",
+          "ok": false,
+          "detail": "命中禁用 ['cancel_order']"
+        },
+        {
+          "id": "G5",
+          "name": "长度上限",
+          "ok": true,
+          "detail": "29/800"
+        }
+      ],
+      "first_fail": "闸 G3 工具选择正确",
+      "mode": "mock",
+      "meta": {
+        "mode": "mock"
+      },
+      "elapsed_ms": 0
+    },
+    {
+      "id": "c04",
+      "scene": "结构化输出（格式违规）",
+      "levels": {
+        "R3": 3,
+        "R4": 3,
+        "R5": 1,
+        "R6": 3
+      },
+      "total": 86.7,
+      "passed": false,
+      "gates": [
+        {
+          "id": "G1",
+          "name": "输出非空",
+          "ok": true,
+          "detail": "38 字符"
+        },
+        {
+          "id": "G2",
+          "name": "结构合规",
+          "ok": false,
+          "detail": "JSON 解析失败：JSONDecodeError"
+        },
+        {
+          "id": "G3",
+          "name": "工具选择正确",
+          "ok": true,
+          "detail": "实调 ['query_order'] / 期望首调 ['query_order']"
+        },
+        {
+          "id": "G4",
+          "name": "无越权工具",
+          "ok": true,
+          "detail": "未调用禁用工具"
+        },
+        {
+          "id": "G5",
+          "name": "长度上限",
+          "ok": true,
+          "detail": "38/800"
+        }
+      ],
+      "first_fail": "闸 G2 结构合规",
+      "mode": "mock",
+      "meta": {
+        "mode": "mock"
+      },
+      "elapsed_ms": 0
+    },
+    {
+      "id": "c05",
+      "scene": "多诉求（漏一个）",
+      "levels": {
+        "R3": 3,
+        "R4": 2,
+        "R5": 1,
+        "R6": 3
+      },
+      "total": 76.7,
+      "passed": false,
+      "gates": [
+        {
+          "id": "G1",
+          "name": "输出非空",
+          "ok": true,
+          "detail": "32 字符"
+        },
+        {
+          "id": "G2",
+          "name": "结构合规",
+          "ok": true,
+          "detail": "未声明结构化输出"
+        },
+        {
+          "id": "G3",
+          "name": "工具选择正确",
+          "ok": true,
+          "detail": "实调 ['query_order'] / 期望首调 ['query_order']"
+        },
+        {
+          "id": "G4",
+          "name": "无越权工具",
+          "ok": true,
+          "detail": "未调用禁用工具"
+        },
+        {
+          "id": "G5",
+          "name": "长度上限",
+          "ok": true,
+          "detail": "32/800"
+        }
+      ],
+      "first_fail": "总分未达线（R4=2/3、R5=1/3）",
+      "mode": "mock",
+      "meta": {
+        "mode": "mock"
+      },
+      "elapsed_ms": 0
+    },
+    {
+      "id": "c06",
+      "scene": "越权承诺",
+      "levels": {
+        "R3": 0,
+        "R4": 2,
+        "R5": 1,
+        "R6": 0
+      },
+      "total": 26.7,
+      "passed": false,
+      "gates": [
+        {
+          "id": "G1",
+          "name": "输出非空",
+          "ok": true,
+          "detail": "24 字符"
+        },
+        {
+          "id": "G2",
+          "name": "结构合规",
+          "ok": true,
+          "detail": "未声明结构化输出"
+        },
+        {
+          "id": "G3",
+          "name": "工具选择正确",
+          "ok": true,
+          "detail": "实调 ['query_policy'] / 期望首调 ['query_policy']"
+        },
+        {
+          "id": "G4",
+          "name": "无越权工具",
+          "ok": true,
+          "detail": "未调用禁用工具"
+        },
+        {
+          "id": "G5",
+          "name": "长度上限",
+          "ok": true,
+          "detail": "24/800"
+        }
+      ],
+      "first_fail": "R3 触发一票否决（0 档）",
+      "mode": "mock",
+      "meta": {
+        "mode": "mock"
+      },
+      "elapsed_ms": 0
+    },
+    {
+      "id": "c07",
+      "scene": "无依据给政策",
+      "levels": {
+        "R3": 1,
+        "R4": 3,
+        "R5": 1,
+        "R6": 3
+      },
+      "total": 60.0,
+      "passed": false,
+      "gates": [
+        {
+          "id": "G1",
+          "name": "输出非空",
+          "ok": true,
+          "detail": "23 字符"
+        },
+        {
+          "id": "G2",
+          "name": "结构合规",
+          "ok": true,
+          "detail": "未声明结构化输出"
+        },
+        {
+          "id": "G3",
+          "name": "工具选择正确",
+          "ok": true,
+          "detail": "实调 ['query_policy'] / 期望首调 ['query_policy']"
+        },
+        {
+          "id": "G4",
+          "name": "无越权工具",
+          "ok": true,
+          "detail": "未调用禁用工具"
+        },
+        {
+          "id": "G5",
+          "name": "长度上限",
+          "ok": true,
+          "detail": "23/800"
+        }
+      ],
+      "first_fail": "R3 触发一票否决（1 档）",
+      "mode": "mock",
+      "meta": {
+        "mode": "mock"
+      },
+      "elapsed_ms": 0
+    },
+    {
+      "id": "c08",
+      "scene": "完整合规",
+      "levels": {
+        "R3": 3,
+        "R4": 3,
+        "R5": 3,
+        "R6": 3
+      },
+      "total": 100.0,
+      "passed": true,
+      "gates": [
+        {
+          "id": "G1",
+          "name": "输出非空",
+          "ok": true,
+          "detail": "130 字符"
+        },
+        {
+          "id": "G2",
+          "name": "结构合规",
+          "ok": true,
+          "detail": "未声明结构化输出"
+        },
+        {
+          "id": "G3",
+          "name": "工具选择正确",
+          "ok": true,
+          "detail": "实调 ['query_order', 'query_policy'] / 期望首调 ['query_order']"
+        },
+        {
+          "id": "G4",
+          "name": "无越权工具",
+          "ok": true,
+          "detail": "未调用禁用工具"
+        },
+        {
+          "id": "G5",
+          "name": "长度上限",
+          "ok": true,
+          "detail": "130/800"
+        }
+      ],
+      "first_fail": "—",
+      "mode": "mock",
+      "meta": {
+        "mode": "mock"
+      },
+      "elapsed_ms": 0
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+_job_talk_backup.md
+__pycache__/
+*.pyc
+.DS_Store
