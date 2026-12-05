@@ -215,7 +215,7 @@ footer a{color:var(--ink2)}
 <div class="hero">
   <div class="wrap">
     <p class="eyebrow">LLM 输出质量评测 · 可运行的最小实现</p>
-    <h1>把「我觉得还行」<br>变成「按条款判 <mark>2 档</mark>，因为出现了一处工具未返回的信息」</h1>
+    <h1>把「我觉得还行」<br>变成「按条款判 <mark>2 档</mark>，因为<br>出现了一处工具未返回的信息」</h1>
     <p class="lede">
       前者无法复核、无法回归、无法争论。后者可以。<br>
       这是一个 <strong>414 行、零第三方依赖</strong>的 Python 评测流水线：规则闸判确定性的事，模型只判语义，
@@ -223,7 +223,7 @@ footer a{color:var(--ink2)}
     </p>
 
     <div class="metrics">
-      <div class="metric"><b>5 + 4</b><span>道代码规则闸 + 个语义维度</span></div>
+      <div class="metric"><b>5 + 4</b><span>道规则闸，个语义维度</span></div>
       <div class="metric"><b>2</b><span>个一票否决维度（事实 / 安全）</span></div>
       <div class="metric"><b>414</b><span>行 Python，纯标准库</span></div>
       <div class="metric"><b>8</b><span>条用例，全部失败可归因</span></div>
