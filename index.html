@@ -144,7 +144,7 @@
       <a href="#s2">验证案例</a>
       <a href="#s3">四层评分</a>
       <a href="#s4">交叉实测</a>
-      <a href="#s5">闭环与复跑</a>
+      <a href="#s5">闭环与迁移</a>
     </div>
   </div>
 </nav>
@@ -379,10 +379,10 @@ POST /run { <span class="c-str">"inputs"</span>: { <span class="c-str">"transcri
   </div>
 </section>
 
-<!-- ============ 05 闭环与复跑 ============ -->
+<!-- ============ 05 闭环与迁移 ============ -->
 <section id="s5">
   <div class="wrap">
-    <div class="kicker">05 · 闭环与复跑</div>
+    <div class="kicker">05 · 闭环与迁移</div>
     <h2>缺陷走闭环：发现 → 归因 → 门禁 → 回流</h2>
     <p class="lead">评测的价值不是那张总分，而是这条链路。本次实测抓到的 4 类缺陷，每类都被某道门禁精确归因，进入 badcase 台账（归因 / 处置状态 / 处置人），修复验证后回灌评测集成为永久回归锚点。</p>
 
@@ -404,27 +404,6 @@ POST /run { <span class="c-str">"inputs"</span>: { <span class="c-str">"transcri
       <tr><td>交叉验证</td><td>双模型互换执行/裁判，运行对比视图逐项 diff</td><td>换变量重跑，区分「模型问题」还是「评测问题」</td></tr>
       <tr><td>缺陷闭环</td><td>badcase 台账归因处置，修复后回灌防回归</td><td>同一个坑只允许摔一次</td></tr>
     </table></div>
-
-    <pre><code>git clone https://github.com/jinjing-wan/rubric-demo.git
-cd rubric-demo/case/meeting_minutes
-python check_public.py          <span class="c-cm"># 零依赖：9 条公开用例 gold + 1 条劣化样例，9/9 通过</span>
-
-<span class="c-cm"># JennyEval 评测工作台：指定被测服务 + 裁判团 + 并发，复现全量交叉运行</span>
-python scripts/run_pm_copilot_eval.py \
-    --endpoint http://127.0.0.1:8001/run \
-    --judge judge-balanced --judge judge-glm-flash \
-    --concurrency 8
-<span class="c-cm"># 组合 A：GLM-4-Flash 执行 / DeepSeek 裁判 → 78.9% / 0.878</span>
-<span class="c-cm"># 组合 B：DeepSeek-V3 执行 / GLM 裁判    → 89.5% / 0.926</span></code></pre>
-
-    <div class="files">
-      <div class="file"><code>report_comboA.md</code><p>GLM-4-Flash 跑 · DeepSeek 裁：15/19，0.878，151.6s，含 4 条失败逐条归因</p></div>
-      <div class="file"><code>report_comboB.md</code><p>DeepSeek-V3 跑 · GLM 裁：17/19，0.926，32.7s，含 2 条失败逐条归因</p></div>
-      <div class="file"><code>report_baseline.md</code><p>离线裁判基线 + llm_judge 校准对照 + 并发复测（4/8/19 三档成绩一致）</p></div>
-      <div class="file"><code>check_public.py · _pmc_rubric.py</code><p>门禁实现与本地校验脚本，纯标准库，可直接阅读每道门禁的判定逻辑</p></div>
-    </div>
-
-    <div class="note">诚实声明：llm_judge 在基线运行时未配置裁判密钥，走的是离线启发式回退（evidence 中如实标注 offline_heuristic）；两组交叉运行已接入真实裁判（remote_llm），19/19 零回退。hidden/adversarial 明细不公开，防止针对性调参。</div>
 
     <p style="margin-top:24px">同一套工作台此前还跑过客服智能体 rubric 评测（前作，最小实现）：<a href="https://github.com/jinjing-wan/rubric-demo/blob/main/score.py">score.py 三层流水线</a>。</p>
   </div>
