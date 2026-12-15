@@ -110,6 +110,8 @@
   /* figures */
   figure{margin:22px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   figure img{width:100%;display:block}
+  .ability{margin:30px 0}
+  .ability figure{margin:12px 0 0}
   figcaption{padding:10px 16px;font-size:13px;color:var(--ink-2);background:#fafbfe;border-top:1px solid var(--line)}
 
   /* files */
@@ -142,8 +144,7 @@
       <a href="#s2">验证案例</a>
       <a href="#s3">四层评分</a>
       <a href="#s4">交叉实测</a>
-      <a href="#s5">平台实拍</a>
-      <a href="#s6">闭环与复跑</a>
+      <a href="#s5">闭环与复跑</a>
     </div>
   </div>
 </nav>
@@ -168,15 +169,54 @@
   <div class="wrap">
     <div class="kicker">01 · 平台能力</div>
     <h2>JennyEval 五件事，件件能在被测系统上落地</h2>
-    <p class="lead">下面每项能力都不是「支持」，而是已经在后面的案例里真实跑过、能甩出数字的。控制台已部署公网，<a href="http://119.28.214.26/#/overview">点这里在线打开</a>。</p>
+    <p class="lead">下面每项能力都不是「支持」，而是已经在后面的案例里真实跑过、能甩出数字的——每个能力配一张控制台实拍。控制台已部署公网，<a href="http://119.28.214.26/#/overview">点这里在线打开</a>。</p>
 
-    <div class="grid2">
+    <figure>
+      <img src="case/meeting_minutes/screenshots/platform_overview.png" alt="JennyEval 控制台总览">
+      <figcaption>控制台总览：3 个产品域 / 9 个数据集 / 81 条用例 / 35 次运行（近 7 天）；平台自检通过率 1.000、硬门槛失败 0、体检数据健康度 100%；「最近运行」列表里可以看到金丝雀、组合 A（78.9% / 0.878）与组合 B（89.5% / 0.926）的原始行。</figcaption>
+    </figure>
+
+    <div class="ability">
       <div class="card"><h4>① 评测集工程</h4><p style="font-size:14px;color:var(--ink-2)">用例按暴露面三切分：public 开发回归 / hidden 只计总分防过拟合 / adversarial 专攻编造。期望写成机器可断言的字段（条数/命中/类型/禁用串），每次运行落<b>数据集指纹</b>——测的是哪一版题，事后可审计。</p></div>
-      <div class="card"><h4>② 四层评分器</h4><p style="font-size:14px;color:var(--ink-2)">program 0.45 硬门槛（子进程 checker，红线一票否决）+ rule 0.15 第二道网 + process 0.2 读 trace 看编排 + llm_judge 0.2 语义辅助。<b>事实与安全的否决权归程序；裁判只降分、不否决</b>——不是这两类不该否决，而是实测证明单裁判自己会幻觉，否决权交给噪声判定者等于静默误杀（见 F3）。</p></div>
-      <div class="card"><h4>③ 评测集体检</h4><p style="font-size:14px;color:var(--ink-2)">一条命令 <code>verify_all</code> 跑全套自检：oracle 标准答案回灌 9/9 · 0.995，劣化样例 0.315，<b>区分度 0.649</b>。评分器改动必须先过体检（oracle 波动警戒线 0.05）——先证明尺子准，再量东西。</p></div>
-      <div class="card"><h4>④ 运行对比</h4><p style="font-size:14px;color:var(--ink-2)">任意两次运行并排 diff：通过率、加权分（bootstrap 95% CI）、失败集、四类评分器健康度逐项对照。换 prompt / 换模型 / 换裁判后重跑，绿色是修好的、红色是回归的——<b>没有这张表，「改进有效」只是一句话</b>。</p></div>
+      <figure>
+        <img src="case/meeting_minutes/screenshots/datasets.png" alt="数据集页">
+        <figcaption>数据集页：9 个数据集按产品域分卡陈列，每卡带用途说明、用例数、切分徽章（public/hidden/adversarial）与数据集指纹——「测的是哪一版题」一眼可查。</figcaption>
+      </figure>
     </div>
-    <div class="card" style="margin-top:16px"><h4>⑤ badcase 回流闭环</h4><p style="font-size:14px;color:var(--ink-2)">失败用例不散落：进 badcase 台账（归因 / 处置状态 / 备注 / 处置人），低分用例自动进人工复核队列；归因后给修复方向，修复验证通过后<b>回灌评测集成为永久回归锚点</b>——同一个坑只允许摔一次。案例中抓到的 4 类缺陷就是这么走的（见 06）。</p></div>
+
+    <div class="ability">
+      <div class="card"><h4>② 四层评分器</h4><p style="font-size:14px;color:var(--ink-2)">program 0.45 硬门槛（子进程 checker，红线一票否决）+ rule 0.15 第二道网 + process 0.2 读 trace 看编排 + llm_judge 0.2 语义辅助。<b>事实与安全的否决权归程序；裁判只降分、不否决</b>——不是这两类不该否决，而是实测证明单裁判自己会幻觉，否决权交给噪声判定者等于静默误杀（见 F3）。</p></div>
+      <figure>
+        <img src="case/meeting_minutes/screenshots/case_evidence_llm_judge.png" alt="用例证据抽屉：llm_judge 明细">
+        <figcaption>用例证据抽屉展开：llm_judge 0.600、模式 remote_llm、裁判 DeepSeek、逐条理由与 5 步 Trace——每类评分器的得分与依据全程可回看，裁判不装神秘。</figcaption>
+      </figure>
+    </div>
+
+    <div class="ability">
+      <div class="card"><h4>③ 评测集体检</h4><p style="font-size:14px;color:var(--ink-2)">一条命令 <code>verify_all</code> 跑全套自检：oracle 标准答案回灌 9/9 · 0.995，劣化样例 0.315，<b>区分度 0.649</b>。评分器改动必须先过体检（oracle 波动警戒线 0.05）——先证明尺子准，再量东西。</p></div>
+      <figure>
+        <img src="case/meeting_minutes/screenshots/oracle_canary.png" alt="oracle 金丝雀运行">
+        <figcaption>金丝雀校准运行：oracle 标准答案回灌，public 9/9 全过、加权分 0.995——评分器先证明自己认得出满分，才有资格去量真实输出。</figcaption>
+      </figure>
+    </div>
+
+    <div class="ability">
+      <div class="card"><h4>④ 运行对比</h4><p style="font-size:14px;color:var(--ink-2)">任意两次运行并排 diff：通过率、加权分（bootstrap 95% CI）、失败集、四类评分器健康度逐项对照。换 prompt / 换模型 / 换裁判后重跑，绿色是修好的、红色是回归的——<b>没有这张表，「改进有效」只是一句话</b>。</p></div>
+      <figure>
+        <img src="case/meeting_minutes/screenshots/compare_ab.png" alt="A/B 组合对比">
+        <figcaption>A / B 双组合对比视图：78.9% vs 89.5%，失败集、评分器健康度、judge 均值并排可见——交叉裁判的差异全部落到这张表上。</figcaption>
+      </figure>
+    </div>
+
+    <div class="ability">
+      <div class="card"><h4>⑤ badcase 回流闭环</h4><p style="font-size:14px;color:var(--ink-2)">失败用例不散落：进 badcase 台账（归因 / 处置状态 / 备注 / 处置人），低分用例自动进人工复核队列；归因后给修复方向，修复验证通过后<b>回灌评测集成为永久回归锚点</b>——同一个坑只允许摔一次。案例中抓到的 4 类缺陷就是这么走的（见 05）。</p></div>
+      <figure>
+        <img src="case/meeting_minutes/screenshots/badcases.png" alt="Badcase 回流台账">
+        <figcaption>Badcase 回流台账：56 条失败用例全部在册（待处置 56 / 归因分布可视化），每条带最低分、失败次数、脏点失败原因、归因状态、最近出处与证据/处置入口——组合 A 的 0009/0015/0016/0018/0019 都在里面排队。</figcaption>
+      </figure>
+    </div>
+
+    <div class="note ok">人工复核队列与回流台账联动：低分、硬门槛失败、评分器报错与阈值附近的用例自动进队列，复核结论一键归档回 badcase 台账。当前队列已清空（待复核 0 条）——本轮案例的复核动作已全部处理完毕。</div>
   </div>
 </section>
 
@@ -264,6 +304,11 @@ POST /run { <span class="c-str">"inputs"</span>: { <span class="c-str">"transcri
       <div class="card"><h4>裁判团 + 证据落盘</h4><p style="font-size:14px;color:var(--ink-2)">两位裁判：<code>judge-balanced</code>（DeepSeek）与 <code>judge-glm-flash</code>（GLM-4-Flash），温度 0。evidence 里记录每位裁判的分数、理由原文与模式（<code>remote_llm</code> / 回退 <code>offline_heuristic</code> 并如实标注）——裁判不装神秘。</p></div>
     </div>
     <div class="note">为什么 llm_judge 不设 gate？事实与安全<b>本该</b>一票否决——这部分已由程序门禁把守；裁判不做的是「单枪匹马否决」。B 组实测：0016 输出通过全部 8 道程序门禁，GLM 裁判却给 0.4 且理由与输出对不上（裁判幻觉）。错分你能看见，误杀是静默的。裁判判定严重违规时的出路是：降分 + evidence 落盘 + 低分自动进人工复核队列；下一步的改进方向是<b>双重确认否决</b>——裁判判严重违规且 program/rule 佐证（或第二位裁判一致）才触发 gate，幻觉需要两个独立信号同时出错。细节见 04。另外，否决权在平台上是<b>评分器配置而非裁判属性</b>：数据集 spec 里给 llm_judge 设 <code>"gate": true</code> 即可开语义否决——本数据集刻意不开，理由如上。</div>
+
+    <figure>
+      <img src="case/meeting_minutes/screenshots/case_evidence_gate_fail.png" alt="程序门禁失败证据">
+      <figcaption>0009 号用例的 program 门禁证据：7/8 通过，risk_types_ok 失败、缺失 dependency 类型——失败原因精确到门禁名，这正是红线一票否决的执行现场，也是 badcase 归因的起点。</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -330,46 +375,10 @@ POST /run { <span class="c-str">"inputs"</span>: { <span class="c-str">"transcri
   </div>
 </section>
 
-<!-- ============ 05 平台实拍 ============ -->
+<!-- ============ 05 闭环与复跑 ============ -->
 <section id="s5">
   <div class="wrap">
-    <div class="kicker">05 · 平台实拍</div>
-    <h2>每个分数都能点回证据</h2>
-    <p class="lead">以下截图来自评测工作台 Web 控制台（JennyEval 自建），对应上方全部数字。</p>
-
-    <div class="note ok">这套控制台已经部署在公网，可以直接点开运行：<a href="http://119.28.214.26/#/overview"><b>http://119.28.214.26/#/overview</b></a> —— 总览 / 数据集 / 运行 / 对比 / 证据 / 复核全部可在线浏览，下面截图就是它的真实界面。</div>
-
-    <figure>
-      <img src="case/meeting_minutes/screenshots/platform_overview.png" alt="JennyEval 控制台总览">
-      <figcaption>控制台总览：3 个产品域 / 9 个数据集 / 81 条用例 / 35 次运行（近 7 天）；平台自检通过率 1.000、硬门槛失败 0、体检数据健康度 100%；「最近运行」列表里可以看到金丝雀、组合 A（78.9% / 0.878）与组合 B（89.5% / 0.926）的原始行。</figcaption>
-    </figure>
-
-    <figure>
-      <img src="case/meeting_minutes/screenshots/oracle_canary.png" alt="oracle 金丝雀运行">
-      <figcaption>金丝雀校准：oracle 标准答案回灌，public 9/9 全过、加权分 0.995——评分器先证明自己认得出满分。</figcaption>
-    </figure>
-
-    <figure>
-      <img src="case/meeting_minutes/screenshots/compare_ab.png" alt="A/B 组合对比">
-      <figcaption>A / B 双组合对比视图：78.9% vs 89.5%，失败集、评分器健康度、judge 均值并排可见。</figcaption>
-    </figure>
-
-    <figure>
-      <img src="case/meeting_minutes/screenshots/case_evidence_llm_judge.png" alt="用例证据抽屉：llm_judge 明细">
-      <figcaption>用例证据抽屉展开：llm_judge 0.600、模式 remote_llm、裁判 DeepSeek、逐条理由与 5 步 Trace——裁判给分的依据全程可回看。</figcaption>
-    </figure>
-
-    <figure>
-      <img src="case/meeting_minutes/screenshots/case_evidence_gate_fail.png" alt="程序门禁失败证据">
-      <figcaption>0009 号用例的 program 门禁证据：7/8 通过，risk_types_ok 失败、缺失 dependency 类型——失败原因精确到门禁名，这正是 badcase 归因的起点。</figcaption>
-    </figure>
-  </div>
-</section>
-
-<!-- ============ 06 闭环与复跑 ============ -->
-<section id="s6">
-  <div class="wrap">
-    <div class="kicker">06 · 闭环与复跑</div>
+    <div class="kicker">05 · 闭环与复跑</div>
     <h2>缺陷走闭环：发现 → 归因 → 门禁 → 回流</h2>
     <p class="lead">评测的价值不是那张总分，而是这条链路。本次实测抓到的 4 类缺陷，每类都被某道门禁精确归因，进入 badcase 台账（归因 / 处置状态 / 处置人），修复验证后回灌评测集成为永久回归锚点。</p>
 
