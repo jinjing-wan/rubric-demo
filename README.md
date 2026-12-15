@@ -1,4 +1,31 @@
-# rubric 打分怎么做 —— 可运行的最小实现
+# rubric-demo
+
+本仓库现在有两套东西：
+
+## ★ 新案例：JennyEval × 会议纪要智能体（交叉裁判真实评测）
+
+**首页案例：[https://jinjing-wan.github.io/rubric-demo/](https://jinjing-wan.github.io/rubric-demo/)**
+
+用自建评测工作台 JennyEval 评测一个真实可调用的会议纪要智能体（pm-copilot）：
+19 条用例（public 9 / hidden 5 / adversarial 5）、4 类评分器（program 0.45 硬门槛 · rule 0.15 · process 0.2 · llm_judge 0.2 无否决权）、双模型交叉裁判实测。
+
+全部材料在 [`case/meeting_minutes/`](case/meeting_minutes/)：
+
+| 文件 | 内容 |
+|---|---|
+| [`public_cases.jsonl`](case/meeting_minutes/public_cases.jsonl) | 9 条公开用例（含会议原文与期望字段） |
+| [`_pmc_rubric.py`](case/meeting_minutes/_pmc_rubric.py) | 11 道程序门禁的判定实现（纯标准库） |
+| [`check_public.py`](case/meeting_minutes/check_public.py) | 本地校验：9 条 gold + 1 条劣化样例，9/9 通过 |
+| [`report_comboA.md`](case/meeting_minutes/report_comboA.md) | GLM-4-Flash 跑 / DeepSeek 裁：15/19，78.9%，0.878 |
+| [`report_comboB.md`](case/meeting_minutes/report_comboB.md) | DeepSeek-V3 跑 / GLM 裁：17/19，89.5%，0.926 |
+| [`report_baseline.md`](case/meeting_minutes/report_baseline.md) | 基线 + llm_judge 校准对照 + 并发复测（4/8/19 三档一致） |
+| [`screenshots/`](case/meeting_minutes/screenshots/) | 平台实拍：金丝雀、A/B 对比、证据抽屉、裁判配置 |
+
+核心发现（详见案例页 04 节）：换执行模型失败集整体换血（仅 0015 交集）；换裁判语义分整体平移（0.600→0.674）；裁判也会幻觉（0016 通过全部程序门禁却被 GLM 裁判误判），因此 **llm_judge 不设 gate，红线只信程序**；oracle 金丝雀 0.995 vs 劣化样例 0.315，区分度 0.649。
+
+---
+
+# rubric 打分怎么做 —— 可运行的最小实现（前作：客服智能体）
 
 > 目标：把「这个回答我觉得还行」变成「按条款判 2 档，因为出现了一处工具未返回的信息」。前者无法复核、无法回归、无法争论；后者可以。
 
