@@ -168,7 +168,7 @@
   <div class="wrap">
     <div class="kicker">01 · 平台能力</div>
     <h2>JennyEval 五件事，件件能在被测系统上落地</h2>
-    <p class="lead">下面每项能力都不是「支持」，而是已经在后面的案例里真实跑过、能甩出数字的。</p>
+    <p class="lead">下面每项能力都不是「支持」，而是已经在后面的案例里真实跑过、能甩出数字的。控制台已部署公网，<a href="http://119.28.214.26/#/overview">点这里在线打开</a>。</p>
 
     <div class="grid2">
       <div class="card"><h4>① 评测集工程</h4><p style="font-size:14px;color:var(--ink-2)">用例按暴露面三切分：public 开发回归 / hidden 只计总分防过拟合 / adversarial 专攻编造。期望写成机器可断言的字段（条数/命中/类型/禁用串），每次运行落<b>数据集指纹</b>——测的是哪一版题，事后可审计。</p></div>
@@ -337,6 +337,13 @@ POST /run { <span class="c-str">"inputs"</span>: { <span class="c-str">"transcri
     <h2>每个分数都能点回证据</h2>
     <p class="lead">以下截图来自评测工作台 Web 控制台（JennyEval 自建），对应上方全部数字。</p>
 
+    <div class="note ok">这套控制台已经部署在公网，可以直接点开运行：<a href="http://119.28.214.26/#/overview"><b>http://119.28.214.26/#/overview</b></a> —— 总览 / 数据集 / 运行 / 对比 / 证据 / 复核全部可在线浏览，下面截图就是它的真实界面。</div>
+
+    <figure>
+      <img src="case/meeting_minutes/screenshots/platform_overview.png" alt="JennyEval 控制台总览">
+      <figcaption>控制台总览：3 个产品域 / 9 个数据集 / 81 条用例 / 35 次运行（近 7 天）；平台自检通过率 1.000、硬门槛失败 0、体检数据健康度 100%；「最近运行」列表里可以看到金丝雀、组合 A（78.9% / 0.878）与组合 B（89.5% / 0.926）的原始行。</figcaption>
+    </figure>
+
     <figure>
       <img src="case/meeting_minutes/screenshots/oracle_canary.png" alt="oracle 金丝雀运行">
       <figcaption>金丝雀校准：oracle 标准答案回灌，public 9/9 全过、加权分 0.995——评分器先证明自己认得出满分。</figcaption>
@@ -417,6 +424,7 @@ python scripts/run_pm_copilot_eval.py \
   <div class="wrap">
     <div>jennyeval · case —— 数据、报告与门禁实现全部开源可复跑；本页数字取自 2026-12-15 全量运行。</div>
     <div class="lk">
+      <a href="http://119.28.214.26/#/overview">在线控制台</a>
       <a href="https://github.com/jinjing-wan/rubric-demo">GitHub 仓库</a>
       <a href="https://github.com/jinjing-wan/rubric-demo/tree/main/case/meeting_minutes">会议纪要评测全套材料</a>
       <a href="https://github.com/jinjing-wan/rubric-demo/blob/main/case/meeting_minutes/report_comboA.md">组合 A 报告</a>
