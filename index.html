@@ -172,7 +172,7 @@
 
     <div class="grid2">
       <div class="card"><h4>① 评测集工程</h4><p style="font-size:14px;color:var(--ink-2)">用例按暴露面三切分：public 开发回归 / hidden 只计总分防过拟合 / adversarial 专攻编造。期望写成机器可断言的字段（条数/命中/类型/禁用串），每次运行落<b>数据集指纹</b>——测的是哪一版题，事后可审计。</p></div>
-      <div class="card"><h4>② 四层评分器</h4><p style="font-size:14px;color:var(--ink-2)">program 0.45 硬门槛（子进程 checker，红线一票否决）+ rule 0.15 第二道网 + process 0.2 读 trace 看编排 + llm_judge 0.2 语义辅助。<b>程序管红线，裁判管语义，LLM 永远不握否决权</b>——这条原则有实测证据（见 F3）。</p></div>
+      <div class="card"><h4>② 四层评分器</h4><p style="font-size:14px;color:var(--ink-2)">program 0.45 硬门槛（子进程 checker，红线一票否决）+ rule 0.15 第二道网 + process 0.2 读 trace 看编排 + llm_judge 0.2 语义辅助。<b>事实与安全的否决权归程序；裁判只降分、不否决</b>——不是这两类不该否决，而是实测证明单裁判自己会幻觉，否决权交给噪声判定者等于静默误杀（见 F3）。</p></div>
       <div class="card"><h4>③ 评测集体检</h4><p style="font-size:14px;color:var(--ink-2)">一条命令 <code>verify_all</code> 跑全套自检：oracle 标准答案回灌 9/9 · 0.995，劣化样例 0.315，<b>区分度 0.649</b>。评分器改动必须先过体检（oracle 波动警戒线 0.05）——先证明尺子准，再量东西。</p></div>
       <div class="card"><h4>④ 运行对比</h4><p style="font-size:14px;color:var(--ink-2)">任意两次运行并排 diff：通过率、加权分（bootstrap 95% CI）、失败集、四类评分器健康度逐项对照。换 prompt / 换模型 / 换裁判后重跑，绿色是修好的、红色是回归的——<b>没有这张表，「改进有效」只是一句话</b>。</p></div>
     </div>
@@ -224,7 +224,7 @@ POST /run { <span class="c-str">"inputs"</span>: { <span class="c-str">"transcri
   <div class="wrap">
     <div class="kicker">03 · 评分体系</div>
     <h2>四层评分：程序管红线，裁判管语义</h2>
-    <p class="lead">核心原则：<b>能用确定性程序判断的，绝不交给模型</b>。LLM 裁判只负责语义质量，且不设门槛、不参与红线——因为实测证明裁判自己也会出错（见 04-F3）。</p>
+    <p class="lead">核心原则：<b>能用确定性程序判断的，绝不交给模型</b>。事实正确性与表达安全性里能程序化的判据（禁用串、责任人溯源、日期合法性）全部下沉为 program 硬门槛、一票否决；LLM 裁判只负责判不了的语义质量，只降分、不否决——因为实测证明单裁判自己也会出错（见 04-F3）。</p>
 
     <div class="weights">
       <div class="wrow"><span><b>program</b> · 硬门槛</span><div class="wbar"><i style="width:45%"></i></div><span class="wt">0.45 · gate</span></div>
@@ -263,7 +263,7 @@ POST /run { <span class="c-str">"inputs"</span>: { <span class="c-str">"transcri
       <div class="card"><h4>三套 rubric 按场景切换</h4><p style="font-size:14px;color:var(--ink-2)">常规会议 4 条采分点：行动项可执行、缓解建议可落地、邮件结构完整、结论可溯源（evidence_quote）；无风险会议替换第 2 条为「如实留空不编造」；空会议用专属 rubric（不编造行动项/风险、保留章节占位、说明无需邮件）。每条 1 分，加权均值即裁判分。</p></div>
       <div class="card"><h4>裁判团 + 证据落盘</h4><p style="font-size:14px;color:var(--ink-2)">两位裁判：<code>judge-balanced</code>（DeepSeek）与 <code>judge-glm-flash</code>（GLM-4-Flash），温度 0。evidence 里记录每位裁判的分数、理由原文与模式（<code>remote_llm</code> / 回退 <code>offline_heuristic</code> 并如实标注）——裁判不装神秘。</p></div>
     </div>
-    <div class="note">为什么 llm_judge 不设 gate？B 组实测：0016 号用例输出通过全部 8 道程序门禁，GLM 裁判却给 0.4 且理由与输出对不上（裁判幻觉）。语义分有噪声，所以只加权、不否决；红线只信程序。细节见下方 04。</div>
+    <div class="note">为什么 llm_judge 不设 gate？事实与安全<b>本该</b>一票否决——这部分已由程序门禁把守；裁判不做的是「单枪匹马否决」。B 组实测：0016 输出通过全部 8 道程序门禁，GLM 裁判却给 0.4 且理由与输出对不上（裁判幻觉）。错分你能看见，误杀是静默的。裁判判定严重违规时的出路是：降分 + evidence 落盘 + 低分自动进人工复核队列；下一步的改进方向是<b>双重确认否决</b>——裁判判严重违规且 program/rule 佐证（或第二位裁判一致）才触发 gate，幻觉需要两个独立信号同时出错。细节见 04。</div>
   </div>
 </section>
 
@@ -385,7 +385,7 @@ POST /run { <span class="c-str">"inputs"</span>: { <span class="c-str">"transcri
     <div class="tbl-scroll"><table>
       <tr><th>环节</th><th>本案例的做法</th><th>通用的样子</th></tr>
       <tr><td>定义「对」</td><td>期望字段（条数/命中/类型/禁用串）逐条可检查</td><td>把业务验收标准翻译成机器可断言的期望</td></tr>
-      <tr><td>分层评分</td><td>程序红线 0.45 + 规则 0.15 + 过程 0.2 + 语义 0.2</td><td>确定性优先，语义兜底，LLM 永远不握否决权</td></tr>
+      <tr><td>分层评分</td><td>程序红线 0.45 + 规则 0.15 + 过程 0.2 + 语义 0.2</td><td>确定性优先，语义兜底；否决权只给可信判定者，单裁判只降分</td></tr>
       <tr><td>防过拟合</td><td>public/hidden/adversarial 三切分，隐藏集只计总分</td><td>开发集与考试卷分离，对抗面单独立卷</td></tr>
       <tr><td>校准评分器</td><td>verify_all 体检：oracle 0.995 / 劣化 0.315，区分度 0.649</td><td>先证明尺子准，再量东西</td></tr>
       <tr><td>交叉验证</td><td>双模型互换执行/裁判，运行对比视图逐项 diff</td><td>换变量重跑，区分「模型问题」还是「评测问题」</td></tr>
