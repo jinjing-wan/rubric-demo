@@ -173,7 +173,7 @@
 
     <figure>
       <img src="case/meeting_minutes/screenshots/platform_overview.png" alt="JennyEval 控制台总览">
-      <figcaption>控制台总览：3 个产品域 / 9 个数据集 / 81 条用例 / 35 次运行（近 7 天）；平台自检通过率 1.000、硬门槛失败 0、体检数据健康度 100%；「最近运行」列表里可以看到金丝雀、组合 A（78.9% / 0.878）与组合 B（89.5% / 0.926）的原始行。</figcaption>
+      <figcaption>控制台总览（深链展开「会议纪要智能体」概览面板）：3 个产品域 / 9 个数据集 / 81 条用例 / 35 次运行（近 7 天）；面板内是该产品的评分水位（oracle 0.995 / 100%）、切分水位（public 100% · hidden 80% · adversarial 100%）、体检 2 项与近 7 天 19 次运行走势——最近运行列表里可以看到金丝雀、组合 A（78.9% / 0.878）与组合 B（89.5% / 0.926）的原始行。</figcaption>
     </figure>
 
     <div class="ability">
@@ -193,10 +193,14 @@
     </div>
 
     <div class="ability">
-      <div class="card"><h4>③ 评测集体检</h4><p style="font-size:14px;color:var(--ink-2)">一条命令 <code>verify_all</code> 跑全套自检：oracle 标准答案回灌 9/9 · 0.995，劣化样例 0.315，<b>区分度 0.649</b>。评分器改动必须先过体检（oracle 波动警戒线 0.05）——先证明尺子准，再量东西。</p></div>
+      <div class="card"><h4>③ 评测集体检：两层</h4><p style="font-size:14px;color:var(--ink-2)"><b>自身体检</b>——出题质量审计：9 条规则查规模 / 切分 / 难度 / 场景 / 题干 / 污染 / 权重 / 标签 / 评分器覆盖，Grade 扣分制（严重 −10 / 警告 −3 / 提示 0）；本案例的 pmc-meeting-minutes 是 9 个数据集里唯一的 <b>Grade A</b>（分布 A:1 B:5 C:2 D:1）。<b>整体体检</b>——产品健康诊断（答题表现）：会议纪要智能体「有风险」（泛化落差 20.0pt + 2 条门禁失败），风险自动流入 badcase 台账；再加 <code>verify_all</code> 评分器校准（oracle 0.995 / 劣化 0.315 / <b>区分度 0.649</b>）——先证明尺子准，再量东西。</p></div>
+      <figure>
+        <img src="case/meeting_minutes/screenshots/audit.png" alt="体检页：产品健康诊断 + 评测集合理性审计">
+        <figcaption>体检页全景：上半是评测集整体体检（产品健康诊断，基于最近运行：会议纪要智能体「有风险」——泛化落差 20.0pt、2 条门禁失败，趋势数据不足如实标注）；下半是评测集自身体检（合理性审计，9 个数据集 Grade 分布 A:1 B:5 C:2 D:1，含跨题相似度污染检测）——「考卷出得合不合理」与「考得健不健康」分开判。</figcaption>
+      </figure>
       <figure>
         <img src="case/meeting_minutes/screenshots/oracle_canary.png" alt="oracle 金丝雀运行">
-        <figcaption>金丝雀校准运行：oracle 标准答案回灌，public 9/9 全过、加权分 0.995——评分器先证明自己认得出满分，才有资格去量真实输出。</figcaption>
+        <figcaption>verify_all 评分器校准运行：oracle 标准答案回灌，public 9/9 全过、加权分 0.995——评分器先证明自己认得出满分，才有资格去量真实输出。</figcaption>
       </figure>
     </div>
 
